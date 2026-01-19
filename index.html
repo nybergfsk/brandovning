@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brandövning - Sektioner & Detektorer</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* --- PANELEN --- */
+        .notifier-panel {
+            background-color: #3e4146;
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            color: white;
+            margin-bottom: 20px;
+            border-bottom: 5px solid #222;
+        }
+
+        .brand-logo {
+            font-size: 14px;
+            font-weight: bold;
+            color: #ccc;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .brand-logo::before {
+            content: "N";
+            display: inline-block;
+            background: #d32f2f;
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 20px;
+            font-family: serif;
+        }
+
+        .lcd-screen {
+            background-color: #64b5f6;
+            color: #000;
+            font-family: 'Courier New', monospace;
+            padding: 15px;
+            min-height: 80px;
+            border: 6px solid #222;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            white-space: pre-wrap;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);
+            font-weight: bold;
+            font-size: 14px;
+            line-height: 1.3;
+            position: relative;
+        }
+
+        .timer-overlay {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            background: rgba(0,0,0,0.8);
+            color: #fff;
+            padding: 2px 6px;
+            font-size: 12px;
+            border-radius: 3px;
+        }
+
+        .control-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .led {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #2a2a2a;
+            border: 1px solid #111;
+        }
+
+        .led.red-on { background-color: #ff3333; box-shadow: 0 0 8px #ff3333; }
+        .led.green-on { background-color: #00ff00; box-shadow: 0 0 8px #00ff00; }
+        .led.blink { animation: blink 0.5s infinite alternate; }
+        @keyframes blink { from { opacity: 1; } to { opacity: 0.3; } }
+
+        .panel-btn {
+            padding: 10px 20px;
+            border-radius: 4px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 11px;
+            background: linear-gradient(to bottom, #f0f0f0, #d0d0d0);
+            color: #333;
+            width: 120px;
+        }
+        .panel-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* --- NYTT: SIMULERINGSINSTRUKTION --- */
+        .simulation-info-box {
+            background-color: #e3f2fd; /* Ljusblå */
+            border-left: 5px solid #2196F3;
+            color: #0d47a1;
+            padding: 15px;
+            margin: 10px 0 20px 0;
+            max-width: 500px;
+            border-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: none; /* Döljs från början */
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .simulation-info-box h4 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* --- KARTAN --- */
+        .plan-frame {
+            background: white;
+            padding: 10px;
+            border: 1px solid #999;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 450px;
+            display: none; 
+        }
+
+        .plan-header {
+            background-color: #2e7d32;
+            color: white;
+            padding: 10px;
+            text-align: center;
+            font-family: Impact, sans-serif;
+            letter-spacing: 1px;
+            font-size: 24px;
+            text-transform: uppercase;
+            border: 2px solid #1b5e20;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        svg {
+            width: 100%;
+            height: auto;
+            border: 2px solid #333;
+            background-color: #fff;
+        }
+
+        /* SVG Element Styles */
+        .wall { stroke: #000; stroke-width: 3; fill: none; }
+        .thin-wall { stroke: #000; stroke-width: 1; fill: none; }
+        .section-line { stroke: #2e7d32; stroke-width: 2; stroke-dasharray: 5,5; fill: none; }
+        
+        /* Detektorer */
+        .detector-symbol {
+            fill: white;
+            stroke: red;
+            stroke-width: 1.5;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .detector-symbol:hover {
+            fill: #ffcccc;
+            r: 9;
+        }
+
+        .zone-label {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            fill: #2e7d32;
+            font-weight: bold;
+            text-anchor: middle;
+            pointer-events: none;
+        }
+        
+        .detector-label {
+            font-family: Arial, sans-serif;
+            font-size: 10px;
+            fill: red;
+            font-weight: bold;
+        }
+
+        .arrow { stroke: #2e7d32; stroke-width: 3; fill: none; marker-end: url(#arrowhead); pointer-events: none;}
+        
+        .start-btn {
+            background-color: #d32f2f;
+            color: white;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 4px 0 #b71c1c;
+        }
+        
+        .guide-box {
+            background: #fff;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-left: 5px solid #d32f2f;
+            max-width: 500px;
+            line-height: 1.5;
+        }
+        
+        #result-box {
+            margin-top: 10px;
+            font-weight: bold;
+            text-align: center;
+            min-height: 40px;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="guide-box" id="guide-text">
+        <h3>Brandövning: Larmlagring</h3>
+        <p>Systemet kommer slumpa fram ett larm.<br>
+        1. Läs på panelen vilken detektor som larmar.<br>
+        2. Hitta rätt detektor på kartan.</p>
+    </div>
+
+    <!-- PANELEN -->
+    <div class="notifier-panel" id="panel-div">
+        <div class="brand-logo">NOTIFIER</div>
+        
+        <div class="lcd-screen" id="display">
+            SYSTEM I DRIFT<br>
+            <br>
+            2026-01-20 14:00
+        </div>
+
+        <div class="control-area">
+            <div class="button-group">
+                <div class="led" id="led-kvittera"></div>
+                <button class="panel-btn" id="btn-kvittera" onclick="actionKvittera()" disabled>Kvittera</button>
+            </div>
+            <div class="button-group">
+                <div class="led" id="led-aterstall"></div>
+                <button class="panel-btn" id="btn-aterstall" onclick="actionAterstall()" disabled>Återställ</button>
+            </div>
+        </div>
+    </div>
+
+    <button class="start-btn" onclick="startScenario()" id="btn-start">Starta Övning</button>
+
+    <!-- HÄR ÄR DEN NYA INSTRUKTIONSRUTAN (MELLAN PANEL OCH KARTA) -->
+    <div id="simulation-info" class="simulation-info-box">
+        <!-- Texten fylls i via Javascript när man trycker Kvittera -->
+    </div>
+
+    <!-- KARTAN -->
+    <div class="plan-frame" id="plan-frame">
+        <div class="plan-header">
+            <div style="width:50px;"></div>
+            UTRYMNINGSPLAN
+            <div style="width:50px; font-size:9px; line-height:10px; text-align:right;">Vallvägens<br>Förskola</div>
+        </div>
+
+        <svg viewBox="0 0 350 550" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#2e7d32" />
+                </marker>
+            </defs>
+
+            <!-- BYGGNADENS STRUKTUR -->
+            <rect x="20" y="50" width="60" height="450" class="thin-wall" /> <!-- Trapphus -->
+            <rect x="80" y="20" width="220" height="510" class="wall" /> <!-- Huvudbyggnad -->
+            <line x1="160" y1="20" x2="160" y2="400" class="thin-wall" /> <!-- Korridor vänster -->
+            <line x1="220" y1="80" x2="220" y2="400" class="thin-wall" /> <!-- Korridor höger -->
+
+            <!-- SEKTIONSGRÄNSER -->
+            <line x1="80" y1="180" x2="300" y2="180" class="section-line" />
+            <line x1="80" y1="350" x2="300" y2="350" class="section-line" />
+
+            <!-- SEKTION 1 (Norr) -->
+            <text x="120" y="45" class="zone-label">SEKTION 1</text>
+            <text x="120" y="60" font-size="9" fill="#555" text-anchor="middle">KÖK / MATSAL</text>
+            <circle cx="120" cy="100" r="7" class="detector-symbol" onclick="checkDetector(101)" />
+            <text x="132" y="104" class="detector-label">D-101</text>
+
+            <!-- SEKTION 2 (Mitten) -->
+            <text x="260" y="220" class="zone-label">SEKTION 2</text>
+            <text x="260" y="235" font-size="9" fill="#555" text-anchor="middle">LEKRUM</text>
+            <circle cx="260" cy="280" r="7" class="detector-symbol" onclick="checkDetector(102)" />
+            <text x="272" y="284" class="detector-label">D-102</text>
+
+            <!-- SEKTION 3 (Söder) -->
+            <text x="120" y="380" class="zone-label">SEKTION 3</text>
+            <text x="120" y="395" font-size="9" fill="#555" text-anchor="middle">VILRUM</text>
+            <circle cx="120" cy="450" r="7" class="detector-symbol" onclick="checkDetector(103)" />
+            <text x="132" y="454" class="detector-label">D-103</text>
+
+            <!-- Utrymningsvägar -->
+            <path d="M 190 150 L 190 100 L 250 100" class="arrow" /> 
+            <path d="M 190 250 L 190 300 L 130 300" class="arrow" /> 
+            <path d="M 190 400 L 190 480 L 250 480" class="arrow" />
+
+            <circle cx="210" cy="460" r="8" fill="#d32f2f" stroke="white" stroke-width="2"/>
+            <text x="225" y="465" font-size="10" fill="#d32f2f" font-weight="bold">Du är här</text>
+
+        </svg>
+        <div id="result-box"></div>
+    </div>
+
+    <script>
+        const scenarios = [
+            { id: 101, section: "SEKTION 1", room: "KÖK/MATSAL", desc: "Bränt bröd i brödrosten." },
+            { id: 102, section: "SEKTION 2", room: "LEKRUM", desc: "Damm från byggarbete utanför fönstret." },
+            { id: 103, section: "SEKTION 3", room: "VILRUM", desc: "Hårspray nära detektorn." }
+        ];
+
+        let currentScenario = null;
+        let state = "IDLE"; 
+        let timer = null;
+        let timeLeft = 0;
+        let audioCtx = null;
+        let oscillator = null;
+
+        const display = document.getElementById('display');
+        const guide = document.getElementById('guide-text');
+        const planFrame = document.getElementById('plan-frame');
+        const resultBox = document.getElementById('result-box');
+        const btnStart = document.getElementById('btn-start');
+        const simInfo = document.getElementById('simulation-info');
+        
+        function playAlarm() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            oscillator = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            oscillator.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            oscillator.type = 'square';
+            oscillator.frequency.value = 800;
+            gain.gain.value = 0.05;
+            oscillator.start();
+            
+            window.soundInt = setInterval(() => {
+                if (gain.gain.value > 0) gain.gain.value = 0;
+                else gain.gain.value = 0.05;
+            }, 600);
+        }
+
+        function stopAlarm() {
+            if (oscillator) {
+                oscillator.stop();
+                oscillator = null;
+            }
+            clearInterval(window.soundInt);
+        }
+
+        function startScenario() {
+            currentScenario = scenarios[Math.floor(Math.random() * scenarios.length)];
+            
+            state = "ALARM";
+            btnStart.style.display = 'none';
+            resultBox.innerHTML = "";
+            resultBox.style.backgroundColor = "transparent";
+            planFrame.style.display = 'none';
+            simInfo.style.display = 'none'; // Göm simuleringstexten vid start
+            
+            playAlarm();
+
+            display.innerHTML = 
+                "LARMLAGRING BRANDLARM<br>" +
+                currentScenario.section + " - " + currentScenario.room + "<br>" +
+                "DETEKTOR: D-" + currentScenario.id + "<br>" +
+                "<div class='timer-overlay' id='time-disp'>60s</div>";
+            
+            display.style.backgroundColor = "#64b5f6";
+            document.getElementById('led-kvittera').className = "led red-on blink";
+            document.getElementById('btn-kvittera').disabled = false;
+            document.getElementById('btn-aterstall').disabled = true;
+            
+            guide.innerHTML = "<strong>LARM!</strong><br>Displayen visar: <strong>D-" + currentScenario.id + "</strong><br>Tryck på KVITTERA inom 60 sekunder.";
+
+            timeLeft = 60;
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('time-disp').innerText = timeLeft + "s";
+                if (timeLeft <= 0) gameOver("Tiden ute! Larmet gick vidare till räddningstjänsten.");
+            }, 1000);
+        }
+
+        function actionKvittera() {
+            if (state !== "ALARM") return;
+            clearInterval(timer);
+            stopAlarm();
+            
+            state = "INVESTIGATE";
+            document.getElementById('led-kvittera').className = "led red-on"; // Fast sken
+            document.getElementById('btn-kvittera').disabled = true;
+
+            timeLeft = 240; // 4 minuter
+            
+            display.innerHTML = 
+                "KVITTERAT - UNDERSÖKNING<br>" +
+                currentScenario.section + " - " + currentScenario.room + "<br>" +
+                "DETEKTOR: D-" + currentScenario.id + "<br>" +
+                "<div class='timer-overlay' id='time-disp'>240s</div>";
+
+            // Visa instruktionsrutan (SIMULERINGSINFO)
+            simInfo.style.display = "block";
+            simInfo.innerHTML = `
+                <h4>🔍 Kontrollera platsen</h4>
+                <p>Du har tystat larmet, men du vet ännu inte om det brinner!</p>
+                <p><strong>I denna övning:</strong> Klicka på rätt detektor (D-${currentScenario.id}) på kartan nedan.</p>
+                <p><em>Detta simulerar att du fysiskt går till rummet, tittar upp i taket på detektorn och kontrollerar om det finns rök eller brand.</em></p>
+            `;
+
+            guide.innerHTML = "Larmet är kvitterat. Följ instruktionen i den blå rutan nedan.";
+
+            planFrame.style.display = 'block';
+            planFrame.scrollIntoView({ behavior: 'smooth' });
+
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('time-disp').innerText = timeLeft + "s";
+                if (timeLeft <= 0) gameOver("4 minuter har gått. Utrymningslarm startat.");
+            }, 1000);
+        }
+
+        function checkDetector(detId) {
+            if (state !== "INVESTIGATE") return;
+
+            if (detId === currentScenario.id) {
+                // RÄTT DETEKTOR
+                resultBox.style.backgroundColor = "#e8f5e9";
+                resultBox.style.color = "#1b5e20";
+                resultBox.innerHTML = "<strong>Du är framme vid D-" + detId + ".</strong><br>" + 
+                                      currentScenario.desc + "<br>" +
+                                      "Ingen brand! Nu kan du säkert återställa systemet.";
+                
+                guide.innerHTML = "<strong>Faran över.</strong> Gå tillbaka till panelen och tryck ÅTERSTÄLL.";
+                
+                // Dölj instruktionsrutan när man hittat rätt för att minska röran
+                simInfo.style.display = "none";
+
+                document.getElementById('btn-aterstall').disabled = false;
+                document.getElementById('led-aterstall').className = "led green-on blink";
+                state = "RESET_READY";
+                
+                document.getElementById('panel-div').scrollIntoView({ behavior: 'smooth' });
+                
+            } else {
+                // FEL DETEKTOR
+                resultBox.style.backgroundColor = "#ffebee";
+                resultBox.style.color = "#b71c1c";
+                resultBox.innerHTML = "Du kontrollerar D-" + detId + ", men displayen varnade för <strong>D-" + currentScenario.id + "</strong>.<br>Du måste hitta rätt rum!";
+            }
+        }
+
+        function actionAterstall() {
+            if (state !== "RESET_READY") return;
+            clearInterval(timer);
+            
+            display.innerHTML = "SYSTEM I DRIFT<br><br>2026-01-20 14:05";
+            display.style.backgroundColor = "#64b5f6";
+            
+            document.getElementById('led-kvittera').className = "led";
+            document.getElementById('led-aterstall').className = "led green-on";
+            
+            document.getElementById('btn-aterstall').disabled = true;
+            planFrame.style.display = 'none';
+            simInfo.style.display = 'none';
+            
+            guide.innerHTML = "<h3 style='color:green'>Övning Slutförd!</h3>Bra jobbat.";
+            btnStart.style.display = 'block';
+            btnStart.innerText = "Starta ny slumpmässig övning";
+            
+            setTimeout(() => { document.getElementById('led-aterstall').className = "led"; }, 3000);
+        }
+
+        function gameOver(msg) {
+            clearInterval(timer);
+            stopAlarm();
+            display.style.backgroundColor = "red";
+            display.innerHTML = "LARM VIDAREBEFORDRAT!<br>" + msg;
+            guide.innerHTML = "<strong>Misslyckades:</strong> " + msg;
+            planFrame.style.display = 'none';
+            simInfo.style.display = 'none';
+            btnStart.style.display = 'block';
+            btnStart.innerText = "Försök igen";
+        }
+    </script>
+</body>
+</html>
